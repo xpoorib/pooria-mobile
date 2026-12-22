@@ -71,6 +71,8 @@ jobs:
         with:
           python-version: "3.12"
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
       - name: Install Android SDK packages (platform 35, NDK 27, CMake)
         run: |
           set -e
@@ -107,7 +109,12 @@ jobs:
         run: |
           set -e
           .venv/bin/pooria-mobile new /tmp/calc-app --template calculator --force
-          .venv/bin/pooria-mobile build --project /tmp/calc-app
+          if ! .venv/bin/pooria-mobile build --project /tmp/calc-app > /tmp/build.log 2>&1; then
+            grep -E "^e: |error:|FAILED|What went wrong|Could not|Execution failed|FAILURE" -A 3 /tmp/build.log | head -n 160 | while IFS= read -r line; do echo "::error::$line"; done || true
+            tail -n 150 /tmp/build.log
+            exit 1
+          fi
+          tail -n 30 /tmp/build.log
           APK=$(find /tmp/calc-app/android/app/build/outputs/apk/debug -name '*.apk' | head -n1)
           echo "APK=$APK"
           test -n "$APK" && test -s "$APK"
@@ -121,7 +128,12 @@ jobs:
           POORIA_SRC: ${{ github.workspace }}/third_party/pooria-language
         run: |
           set -e
-          .venv/bin/pooria-mobile build --project /tmp/calc-app --release --aab
+          if ! .venv/bin/pooria-mobile build --project /tmp/calc-app --release --aab > /tmp/build-aab.log 2>&1; then
+            grep -E "^e: |error:|FAILED|What went wrong|Could not|Execution failed|FAILURE" -A 3 /tmp/build-aab.log | head -n 160 | while IFS= read -r line; do echo "::error::$line"; done || true
+            tail -n 150 /tmp/build-aab.log
+            exit 1
+          fi
+          tail -n 30 /tmp/build-aab.log
           AAB=$(find /tmp/calc-app/android/app/build/outputs/bundle/release -name '*.aab' | head -n1)
           test -s "$AAB"
           cp "$AAB" artifacts/pooria-calculator-release-unsigned.aab

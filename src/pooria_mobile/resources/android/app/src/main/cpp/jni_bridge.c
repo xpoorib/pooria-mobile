@@ -11,6 +11,7 @@
  * the UI thread), so a long POORIA computation cannot frame-drop the UI;
  * a POORIA program that never terminates cannot be preempted (documented
  * MVP limitation - programs must terminate each run). */
+#define _POSIX_C_SOURCE 200809L /* setenv */
 #include <jni.h>
 #include <android/log.h>
 #include <stdlib.h>

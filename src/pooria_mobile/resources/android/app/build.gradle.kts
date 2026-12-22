@@ -79,7 +79,7 @@ android {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
             version = "3.22.1"
-            arguments += listOf("-DPOORIA_SRC=$pooriaSrc")
+            arguments("-DPOORIA_SRC=$pooriaSrc")
         }
     }
 

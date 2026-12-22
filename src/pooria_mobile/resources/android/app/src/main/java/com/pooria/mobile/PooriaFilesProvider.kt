@@ -85,11 +85,18 @@ class PooriaFilesProvider : ContentProvider() {
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
         val file = resolve(uri)
         val parsedMode = when (mode) {
-            "r", "w", "wt", "wa", "rw" -> mode
+            "r" -> ParcelFileDescriptor.MODE_READ_ONLY
+            "w" -> ParcelFileDescriptor.MODE_WRITE_ONLY or
+                ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_TRUNCATE
+            "wt" -> ParcelFileDescriptor.MODE_WRITE_ONLY or
+                ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_TRUNCATE
+            "wa" -> ParcelFileDescriptor.MODE_WRITE_ONLY or
+                ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_APPEND
+            "rw" -> ParcelFileDescriptor.MODE_READ_WRITE or ParcelFileDescriptor.MODE_CREATE
             else -> throw IllegalArgumentException("unsupported mode: $mode")
         }
         file.parentFile?.mkdirs()
-        return ParcelFileDescriptor.open(file, ParcelFileDescriptor.parseMode(parsedMode))
+        return ParcelFileDescriptor.open(file, parsedMode)
     }
 
     override fun getType(uri: Uri): String? {
