@@ -30,28 +30,31 @@ def main(argv=None) -> int:
         names = zf.namelist()
         infos = {i.filename: i.file_size for i in zf.infolist()}
 
+    # APK entries are at the zip root; AAB entries live under base/.
+    rel = [n[len("base/"):] if n.startswith("base/") else n for n in names]
     problems = []
-    dex = [n for n in names if n.startswith("classes") and n.endswith(".dex")]
+    dex = [n for n in rel if (n.startswith("classes") or n.startswith("dex/classes")) and n.endswith(".dex")]
     if not dex:
         problems.append("no classes*.dex found")
-    if "lib/arm64-v8a/libpooria.so" not in names:
+    if "lib/arm64-v8a/libpooria.so" not in rel:
         problems.append("lib/arm64-v8a/libpooria.so missing (POORIA VM not packaged)")
-    if "assets/app.pbc" not in names:
+    if "assets/app.pbc" not in rel:
         problems.append("assets/app.pbc missing (app bytecode not bundled)")
-    manifest = any(
-        n == "AndroidManifest.xml" or n.endswith("/AndroidManifest.xml") for n in names
-    )
+    manifest = any(n.endswith("AndroidManifest.xml") for n in rel)
     if not manifest:
         problems.append("AndroidManifest.xml missing")
 
     print(f"{path}: {path.stat().st_size} bytes")
-    for label, name in (
+    for label, needle in (
         ("dex", dex[0] if dex else None),
         ("libpooria (arm64-v8a)", "lib/arm64-v8a/libpooria.so"),
         ("app.pbc", "assets/app.pbc"),
     ):
-        if name and name in infos:
-            print(f"  {label}: {name} ({infos[name]} bytes)")
+        if needle:
+            for full_name, size in infos.items():
+                if full_name == needle or full_name == "base/" + needle:
+                    print(f"  {label}: {full_name} ({size} bytes)")
+                    break
     if problems:
         for problem in problems:
             print(f"error: {problem}", file=sys.stderr)

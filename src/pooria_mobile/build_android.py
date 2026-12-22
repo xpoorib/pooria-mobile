@@ -103,10 +103,14 @@ def verify_apk(path: Path) -> dict:
         raise BuildError(f"{path} is not a zip/APK file")
     with zipfile.ZipFile(path) as zf:
         names = zf.namelist()
-    dex = [n for n in names if n.startswith("classes") and n.endswith(".dex")]
-    libs = [n for n in names if n.startswith("lib/") and n.endswith("/libpooria.so")]
-    has_pbc = "assets/app.pbc" in names
-    has_manifest = "AndroidManifest.xml" in names or "base/AndroidManifest.xml" in names or "manifest/AndroidManifest.xml" in names
+    # APK layout: classes.dex, lib/<abi>/libpooria.so, assets/app.pbc.
+    # AAB layout: identical entries prefixed with "base/".
+    rel = [n[len("base/"):] if n.startswith("base/") else n for n in names]
+    dex = [n for n in rel if n.startswith("dex/classes") and n.endswith(".dex")] + \
+          [n for n in rel if n.startswith("classes") and n.endswith(".dex")]
+    libs = [n for n in rel if n.startswith("lib/") and n.endswith("/libpooria.so")]
+    has_pbc = "assets/app.pbc" in rel
+    has_manifest = any(n.endswith("AndroidManifest.xml") for n in rel)
     has_arm64 = any("arm64-v8a" in n for n in libs)
     report = {
         "path": str(path),
