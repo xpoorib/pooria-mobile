@@ -24,6 +24,13 @@ android {
         versionCode = __VERSION_CODE__
         versionName = "__VERSION_NAME__"
 
+        externalNativeBuild {
+            cmake {
+                // POORIA runtime sources location (see CMakeLists.txt).
+                arguments("-DPOORIA_SRC=$pooriaSrc")
+            }
+        }
+
         // arm64-v8a is the primary target (Android 15-era 64-bit devices);
         // armeabi-v7a and x86_64 are included for older devices/emulators.
         ndk {
@@ -79,7 +86,6 @@ android {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
             version = "3.22.1"
-            arguments("-DPOORIA_SRC=$pooriaSrc")
         }
     }
 
