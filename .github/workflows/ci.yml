@@ -71,20 +71,22 @@ jobs:
         with:
           python-version: "3.12"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Install Android SDK packages
-        uses: android-actions/setup-android@v3
-      - name: Install platform 35, build-tools, NDK 27 and CMake
+      - name: Install Android SDK packages (platform 35, NDK 27, CMake)
         run: |
           set -e
-          SDKMANAGER="$(find "$ANDROID_HOME" -name sdkmanager -type f | head -n1)"
-          echo "sdkmanager: $SDKMANAGER"
-          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
-          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" \
-            "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0" \
-            "ndk;27.2.12479018" \
-            "cmake;3.22.1"
+          SDKMANAGER="$(command -v sdkmanager || find "$ANDROID_HOME" -name sdkmanager -type f 2>/dev/null | head -n1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found on this runner (ANDROID_HOME=$ANDROID_HOME)"
+            exit 1
+          fi
+          echo "Using sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null 2>&1 || true
+          if ! "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1" > /tmp/sdkmanager.log 2>&1; then
+            grep -iE "error|failed|exception|warn" /tmp/sdkmanager.log | head -n 20 | while IFS= read -r line; do echo "::error::$line"; done || true
+            cat /tmp/sdkmanager.log
+            exit 1
+          fi
+          echo "Android SDK packages installed."
       - name: Install CLI (editable)
         run: |
           python -m venv .venv
