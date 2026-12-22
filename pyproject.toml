@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pooria-mobile"
+version = "0.1.0"
+description = "Build real Android applications in the POORIA programming language"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "POORIA Mobile contributors" }]
+keywords = ["pooria", "android", "mobile", "apk", "aab"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Build Tools",
+    "Topic :: Software Development :: Compilers",
+]
+
+[project.scripts]
+pooria-mobile = "pooria_mobile.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+pooria_mobile = [
+    "resources/lib/*.por",
+    "resources/templates/*/main.por",
+    "resources/android/**/*.kts",
+    "resources/android/**/*.xml",
+    "resources/android/**/*.properties",
+    "resources/android/**/*.pro",
+    "resources/android/**/*.c",
+    "resources/android/**/*.h",
+    "resources/android/**/*.txt",
+    "resources/android/**/*.kt",
+]

@@ -1,0 +1,36 @@
+# Dependencies / generated vendor directories
+third_party/
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Build outputs
+build/
+dist/
+*.pbc
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+local.properties
+
+# Signing material - NEVER commit keys or passwords
+*.keystore
+*.jks
+keystore.properties
+android/keystore.properties
+
+# Staged app bytecode inside generated Android projects
+android/app/src/main/assets/app.pbc
+
+# Desktop simulator state (per-project)
+.pooria-mobile/
+storage/
+
+# OS / editor noise
+.DS_Store
+*.swp
+
+*.egg-info/
