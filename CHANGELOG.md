@@ -4,6 +4,11 @@ All notable changes to POORIA Mobile are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- Artifact verification is AAB-aware (`base/`-prefixed entries), so valid
+  release bundles are no longer rejected by `pooria-mobile build --aab`.
+
 ## [0.1.0] - MVP
 
 First Android MVP of the official POORIA Mobile framework, built on the
