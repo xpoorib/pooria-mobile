@@ -65,12 +65,7 @@ jobs:
           KS="$RUNNER_TEMP/pooria-release.keystore"
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$KS"
           test -s "$KS"
-          cat > /tmp/release-app/android/keystore.properties <<EOF
-          storeFile=$KS
-          storePassword=$STORE_PASSWORD
-          keyAlias=$KEY_ALIAS
-          keyPassword=$KEY_PASSWORD
-          EOF
+          printf '%s\n' "storeFile=$KS" "storePassword=$STORE_PASSWORD" "keyAlias=$KEY_ALIAS" "keyPassword=$KEY_PASSWORD" > /tmp/release-app/android/keystore.properties
           echo "Release signing configured from repository secrets."
       - name: Build and export release APK + AAB
         env:
