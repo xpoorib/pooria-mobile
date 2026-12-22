@@ -1,0 +1,147 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python-tests:
+    name: Python tests (3.12)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install CLI (editable)
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -e .
+      - name: Unit/scaffold tests (por-dependent tests skip without a por binary)
+        run: .venv/bin/python -m unittest discover -s tests -v
+
+  host-e2e:
+    name: Host e2e (real por compiler + native embed runner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install CLI (editable)
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -e .
+      - name: Fetch pinned POORIA runtime sources
+        run: python3 scripts/fetch-pooria.py
+      - name: Build the por compiler
+        run: make -C third_party/pooria-language -s
+      - name: Full test suite against the real compiler and embed runner
+        env:
+          POR_BIN: ${{ github.workspace }}/third_party/pooria-language/por
+          POORIA_SRC: ${{ github.workspace }}/third_party/pooria-language
+        run: .venv/bin/python -m unittest discover -s tests -v
+      - name: Compile-check every bundled template
+        env:
+          POR_BIN: ${{ github.workspace }}/third_party/pooria-language/por
+        run: |
+          set -e
+          for t in blank calculator notes weather camera; do
+            echo "== template: $t =="
+            .venv/bin/pooria-mobile new "/tmp/tpl-$t" --template "$t" --force >/dev/null
+            .venv/bin/pooria-mobile check --project "/tmp/tpl-$t" --no-fetch
+          done
+
+  android-build:
+    name: Android APK + AAB (arm64-v8a, Android 15 / API 35)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Install Android SDK packages (platform 35, NDK 27, CMake)
+        run: |
+          set -e
+          SDKMANAGER="$(command -v sdkmanager || find "$ANDROID_HOME" -name sdkmanager -type f 2>/dev/null | head -n1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found on this runner (ANDROID_HOME=$ANDROID_HOME)"
+            exit 1
+          fi
+          echo "Using sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null 2>&1 || true
+          if ! "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1" > /tmp/sdkmanager.log 2>&1; then
+            grep -iE "error|failed|exception|warn" /tmp/sdkmanager.log | head -n 20 | while IFS= read -r line; do echo "::error::$line"; done || true
+            cat /tmp/sdkmanager.log
+            exit 1
+          fi
+          echo "Android SDK packages installed."
+      - name: Install CLI (editable)
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -e .
+      - name: Fetch pinned POORIA runtime sources and build por
+        run: |
+          python3 scripts/fetch-pooria.py
+          make -C third_party/pooria-language -s
+      - name: Doctor report (informational)
+        env:
+          POR_BIN: ${{ github.workspace }}/third_party/pooria-language/por
+          POORIA_SRC: ${{ github.workspace }}/third_party/pooria-language
+        run: .venv/bin/pooria-mobile doctor || true
+      - name: Scaffold the calculator example and build a debug APK
+        env:
+          POR_BIN: ${{ github.workspace }}/third_party/pooria-language/por
+          POORIA_SRC: ${{ github.workspace }}/third_party/pooria-language
+        run: |
+          set -e
+          .venv/bin/pooria-mobile new /tmp/calc-app --template calculator --force
+          if ! .venv/bin/pooria-mobile build --project /tmp/calc-app > /tmp/build.log 2>&1; then
+            grep -E "^e: |error:|FAILED|What went wrong|Could not|Execution failed|FAILURE" -A 3 /tmp/build.log | head -n 160 | while IFS= read -r line; do echo "::error::$line"; done || true
+            tail -n 150 /tmp/build.log
+            exit 1
+          fi
+          tail -n 30 /tmp/build.log
+          APK=$(find /tmp/calc-app/android/app/build/outputs/apk/debug -name '*.apk' | head -n1)
+          echo "APK=$APK"
+          test -n "$APK" && test -s "$APK"
+          python3 scripts/verify-apk.py "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | head -n 20
+          mkdir -p artifacts
+          cp "$APK" artifacts/pooria-calculator-debug.apk
+      - name: Build a release AAB (unsigned without signing secrets - expected in CI)
+        env:
+          POR_BIN: ${{ github.workspace }}/third_party/pooria-language/por
+          POORIA_SRC: ${{ github.workspace }}/third_party/pooria-language
+        run: |
+          set -e
+          if ! .venv/bin/pooria-mobile build --project /tmp/calc-app --release --aab > /tmp/build-aab.log 2>&1; then
+            grep -E "^e: |error:|FAILED|What went wrong|Could not|Execution failed|FAILURE" -A 3 /tmp/build-aab.log | head -n 160 | while IFS= read -r line; do echo "::error::$line"; done || true
+            tail -n 150 /tmp/build-aab.log
+            exit 1
+          fi
+          tail -n 30 /tmp/build-aab.log
+          AAB=$(find /tmp/calc-app/android/app/build/outputs/bundle/release -name '*.aab' | head -n1)
+          test -s "$AAB"
+          cp "$AAB" artifacts/pooria-calculator-release-unsigned.aab
+          echo "AAB=$AAB (unsigned unless keystore.properties exists)"
+      - name: Upload Android artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pooria-calculator-${{ github.sha }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
