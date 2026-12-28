@@ -14,8 +14,8 @@ account for distribution.
 ## Planned iOS design (mirrors Android 1:1)
 
 1. **Same `.pbc`, same protocol.** The verified bytecode and the
-   event/state/result JSON protocol are platform-neutral. `lib/Mobile.por`
-   and every template's `main.por` would run unchanged.
+   event/state/result JSON protocol are platform-neutral. `lib/Mobile.pooria`
+   and every template's `main.pooria` would run unchanged.
 2. **Swift host shell** (`POORIAMobileHost`): window + view hierarchy built
    from the same UI-tree JSON; `CLLocationManager`, `AVCaptureSession` /
    `UIImagePickerController`, `AVAudioRecorder`, `Sensor` via `CMMotionManager`,

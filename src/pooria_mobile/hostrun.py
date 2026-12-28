@@ -36,13 +36,13 @@ class SimulatorError(Exception):
 class DesktopHost:
     def __init__(self, project_dir: Path, por: Path | None = None):
         self.project = Path(project_dir).resolve()
-        self.por = por or ensure_por(self.project)
+        self.pooria = por or ensure_por(self.project)
         self.home = self.project
         self.mobile_dir = self.home / ".pooria-mobile"
         self.mobile_dir.mkdir(parents=True, exist_ok=True)
         self.state: dict = {}
         self.pbc = self.project / "build" / "app.pbc"
-        main = self.project / "src" / "main.por"
+        main = self.project / "src" / "main.pooria"
         if not main.is_file():
             # fall back to pooria-mobile.json "main"
             from .scaffold import load_mobile_manifest
@@ -53,7 +53,7 @@ class DesktopHost:
     # -- plumbing ---------------------------------------------------------
 
     def compile(self) -> Path:
-        compile_pbc(self.por, self.main, self.pbc, self.project)
+        compile_pbc(self.pooria, self.main, self.pbc, self.project)
         return self.pbc
 
     def _device(self) -> dict:
@@ -81,7 +81,7 @@ class DesktopHost:
         env = dict(os.environ, POORIA_MOBILE_HOME=str(self.home))
         try:
             proc = subprocess.run(
-                [str(self.por), "run", str(self.pbc)],
+                [str(self.pooria), "run", str(self.pbc)],
                 cwd=str(self.project),
                 env=env,
                 capture_output=True,

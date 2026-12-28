@@ -5,8 +5,8 @@ A generated project looks like:
     <name>/
       pooria.json            (stock `por` manifest)
       pooria-mobile.json     (Android applicationId, version, permissions)
-      src/main.por           (your POORIA application)
-      lib/Mobile.por         (POORIA Mobile shim, pure POORIA)
+      src/main.pooria           (your POORIA application)
+      lib/Mobile.pooria         (POORIA Mobile shim, pure POORIA)
       android/               (Kotlin host + CMake/JNI runtime template)
       README.md, .gitignore
 
@@ -203,15 +203,15 @@ def new_project(
         raise ScaffoldError(f"destination {dest} already exists and is not empty (use --force)")
 
     template_dir = RESOURCES / "templates" / template
-    main_por = template_dir / "main.por"
+    main_por = template_dir / "main.pooria"
     if not main_por.is_file():
-        raise ScaffoldError(f"template {template!r} is missing main.por in {template_dir}")
+        raise ScaffoldError(f"template {template!r} is missing main.pooria in {template_dir}")
 
     dest.mkdir(parents=True, exist_ok=True)
     (dest / "src").mkdir(parents=True, exist_ok=True)
     (dest / "lib").mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(main_por, dest / "src" / "main.por")
-    shutil.copyfile(RESOURCES / "lib" / "Mobile.por", dest / "lib" / "Mobile.por")
+    shutil.copyfile(main_por, dest / "src" / "main.pooria")
+    shutil.copyfile(RESOURCES / "lib" / "Mobile.pooria", dest / "lib" / "Mobile.pooria")
 
     _write(
         dest / "pooria.json",
@@ -219,7 +219,7 @@ def new_project(
             {
                 "name": slug,
                 "version": "0.1.0",
-                "main": "src/main.por",
+                "main": "src/main.pooria",
                 "pooria": ">=0.1.0",
             },
             indent=2,
@@ -238,7 +238,7 @@ def new_project(
                 "versionCode": 1,
                 "minSdk": 26,
                 "targetSdk": 35,
-                "main": "src/main.por",
+                "main": "src/main.pooria",
                 "template": template,
                 "pooriaMobile": __version__,
                 "permissions": meta["permissions"],
@@ -262,8 +262,8 @@ def new_project(
         "pooria-mobile build          # debug APK\n"
         "pooria-mobile build --release --aab   # store bundle (see signing docs)\n"
         "```\n\n"
-        f"Application id: `{app_id}`. Your app logic is `src/main.por`; the\n"
-        "POORIA Mobile shim is `lib/Mobile.por`.\n",
+        f"Application id: `{app_id}`. Your app logic is `src/main.pooria`; the\n"
+        "POORIA Mobile shim is `lib/Mobile.pooria`.\n",
     )
     return dest
 
@@ -276,7 +276,7 @@ def load_mobile_manifest(project_dir: Path) -> dict:
             "Create one with: pooria-mobile new <name>"
         )
     data = json.loads(path.read_text(encoding="utf-8"))
-    data.setdefault("main", "src/main.por")
+    data.setdefault("main", "src/main.pooria")
     data.setdefault("title", data.get("name", "POORIA Mobile"))
     data.setdefault("applicationId", default_application_id(data.get("name", "app")))
     data.setdefault("versionName", "0.1.0")

@@ -1,7 +1,7 @@
 """Android build orchestration for `pooria-mobile build` / `export`.
 
 Pipeline (no step is faked):
-  1. compile src/main.por -> build/app.pbc with the stock `por` compiler
+  1. compile src/main.pooria -> build/app.pbc with the stock `por` compiler
      (verified bytecode; a compile error stops the build here);
   2. stage app.pbc as the APK asset android/app/src/main/assets/app.pbc;
   3. invoke Gradle (wrapper if present, else system gradle) with

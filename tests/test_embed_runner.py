@@ -64,7 +64,7 @@ class EmbedRunnerTests(unittest.TestCase):
         # the embed runner exactly like the Android host does.
         pbc = tmp / "app.pbc"
         compiled = subprocess.run(
-            [str(por), "build", str(project / "src/main.por"), "-o", str(pbc)],
+            [str(por), "build", str(project / "src/main.pooria"), "-o", str(pbc)],
             cwd=str(project),
             capture_output=True,
             text=True,
@@ -110,16 +110,16 @@ class SyncTests(unittest.TestCase):
     """Root-level copies must not drift from the canonical package resources."""
 
     def test_mobile_por_synced(self):
-        canonical = (REPO / "src/pooria_mobile/resources/lib/Mobile.por").read_text()
-        root_copy = (REPO / "runtime/lib/Mobile.por").read_text()
+        canonical = (REPO / "src/pooria_mobile/resources/lib/Mobile.pooria").read_text()
+        root_copy = (REPO / "runtime/lib/Mobile.pooria").read_text()
         self.assertEqual(canonical, root_copy)
 
     def test_examples_synced(self):
         for name in ("calculator", "notes", "weather", "camera"):
             canonical = (
-                REPO / f"src/pooria_mobile/resources/templates/{name}/main.por"
+                REPO / f"src/pooria_mobile/resources/templates/{name}/main.pooria"
             ).read_text()
-            example = (REPO / f"examples/{name}/main.por").read_text()
+            example = (REPO / f"examples/{name}/main.pooria").read_text()
             self.assertEqual(canonical, example, name)
 
 

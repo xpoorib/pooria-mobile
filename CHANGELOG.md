@@ -21,7 +21,7 @@ inspected `pooria-language` runtime (pinned commit
   + `--device` via adb), `build` (debug/release APK & AAB), `export`
   (release artifacts + checksums), `doctor` (honest toolchain checks),
   `check`, `clean`.
-- Pure-POORIA mobile shim `lib/Mobile.por`: event/state/services protocol,
+- Pure-POORIA mobile shim `lib/Mobile.pooria`: event/state/services protocol,
   declarative UI builders, file storage, effect constructors.
 - Android host (Kotlin, framework APIs only, minSdk 26 / targetSdk 35):
   declarative UI rendering to Android Views, navigation via POORIA state,

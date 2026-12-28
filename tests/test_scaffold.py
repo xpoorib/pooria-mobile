@@ -31,13 +31,13 @@ class ScaffoldTests(unittest.TestCase):
             for template in TEMPLATES:
                 dest = Path(tmp) / f"app-{template}"
                 new_project(dest, template=template)
-                self.assertTrue((dest / "src" / "main.por").is_file(), template)
-                self.assertTrue((dest / "lib" / "Mobile.por").is_file(), template)
+                self.assertTrue((dest / "src" / "main.pooria").is_file(), template)
+                self.assertTrue((dest / "lib" / "Mobile.pooria").is_file(), template)
                 manifest = json.loads((dest / "pooria-mobile.json").read_text())
                 self.assertEqual(manifest["template"], template)
                 self.assertTrue(manifest["applicationId"].startswith("com.pooria."))
                 pooria_json = json.loads((dest / "pooria.json").read_text())
-                self.assertEqual(pooria_json["main"], "src/main.por")
+                self.assertEqual(pooria_json["main"], "src/main.pooria")
                 # Android template token-substituted, host sources present.
                 gradle = (dest / "android" / "app" / "build.gradle.kts").read_text()
                 self.assertNotIn("__APPLICATION_ID__", gradle)
@@ -96,7 +96,7 @@ class CliSurfaceTests(unittest.TestCase):
             dest = Path(tmp) / "cliapp"
             code = cli_main(["new", str(dest), "--template", "calculator"])
             self.assertEqual(code, 0)
-            self.assertTrue((dest / "src" / "main.por").is_file())
+            self.assertTrue((dest / "src" / "main.pooria").is_file())
 
 
 if __name__ == "__main__":

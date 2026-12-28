@@ -1,7 +1,7 @@
 # Declarative UI
 
 Your POORIA program returns a **UI tree** of maps. Builders live in
-`lib/Mobile.por`; the Android host renders them to Android Views and the
+`lib/Mobile.pooria`; the Android host renders them to Android Views and the
 desktop simulator renders them as text. Layout is responsive: dp units,
 weights, scrolling, and the boot event reports the real screen size
 (`event["device"] = {"width_dp": …, "height_dp": …, "sdk": …, "abi": …}`)

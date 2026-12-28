@@ -9,14 +9,14 @@ repository at commit `b52ee819d0db11346a1edef8ec707cb721896152`
 
 | Capability | Reality |
 |---|---|
-| Compiler | C11, from scratch. `por build <file.por>` → verified bytecode `.pbc`; `por check`, `por fmt`, `por test`, `por lint`, `por doc` exist. |
+| Compiler | C11, from scratch. `por build <file.pooria>` → verified bytecode `.pbc`; `por check`, `por fmt`, `por test`, `por lint`, `por doc` exist. |
 | Bytecode | Custom stack-machine ISA (~60 opcodes), CRC-protected `.pbc`, verified on load (`pbc_load` runs the verifier). |
 | VM | Embeddable C API: `pbc_load`, `vm_create`, `vm_run_program`, `vm_destroy`. A complete program runs to completion synchronously; there is **no public "call a named function later" API** — `vm_run_snippet` exists for the REPL but takes bytecode protos, not host values. |
 | GC / values | Mark-sweep GC, tagged values (Nil/Bool/Int/Num/Object), records, closures, maps/lists, try/rescue errors. |
 | Stdlib | Pure-POORIA modules embedded by the host compiler: Math, Strings, Collections, Conversion, IO, Files, JSON, Binary, Encoding, Time, Net, HTTP, Web, API, DB. `.pbc` images are self-contained (used modules are compiled in). |
 | Files | POSIX file natives (`Files.*`) — work on Android with absolute app-private paths. |
 | JSON | `JSON.parse/stringify` natives — used by the mobile host protocol. |
-| DB | `DB.por` key-value engine on Binary/Files natives — available inside POORIA Mobile apps (app-private files). |
+| DB | `DB.pooria` key-value engine on Binary/Files natives — available inside POORIA Mobile apps (app-private files). |
 | HTTP (desktop) | `HTTP.*` → `http_request` native → upstream `src/http.c`, which **fork+execs the system `curl` binary**. Android apps have no `curl`, so this native honestly faults on Android. POORIA Mobile therefore provides HTTP through the Kotlin host effect (`Mobile.fx_http`), implemented with `HttpURLConnection`. |
 | Sockets (Net/Web) | TCP natives exist and compile for Android, but a mobile UI program must terminate each run (see execution model), so server-style `Web.serve` loops are **not** a mobile pattern. Not exposed as a mobile service in MVP. |
 | Package manager | Host-side (`por init/install/...`). Used at build time to produce `.pbc`; device runtime does not need it. |

@@ -20,7 +20,7 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Renders a POORIA UI tree (Maps produced by lib/Mobile.por builders) into
+ * Renders a POORIA UI tree (Maps produced by lib/Mobile.pooria builders) into
  * Android views. Supported kinds: column, row, scroll, card, text, button,
  * input, checkbox, image, spacer, progress, divider.
  *

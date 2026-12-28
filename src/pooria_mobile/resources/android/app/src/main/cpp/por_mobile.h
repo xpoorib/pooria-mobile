@@ -2,7 +2,7 @@
  *
  * Uses only the public POORIA VM API (src/bc.h, src/vm.h of the pinned
  * pooria-language checkout): load verified bytecode (.pbc) and run a
- * complete program. The host protocol is file-based (see Mobile.por):
+ * complete program. The host protocol is file-based (see Mobile.pooria):
  * the caller writes .pooria-mobile/event.json + state.json under
  * $POORIA_MOBILE_HOME, runs the bytecode, then reads result.json. */
 #ifndef POR_MOBILE_H

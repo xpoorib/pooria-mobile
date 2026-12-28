@@ -5,7 +5,7 @@ Invoke as `pooria-mobile` or `python3 -m pooria_mobile`.
 
 ## pooria-mobile new `<name>`
 
-Creates a project: `src/main.por`, `lib/Mobile.por`, `pooria.json` (stock `por` manifest),
+Creates a project: `src/main.pooria`, `lib/Mobile.pooria`, `pooria.json` (stock `por` manifest),
 `pooria-mobile.json` (applicationId/version/permissions), `android/` host, README, .gitignore.
 
 ```sh
@@ -17,7 +17,7 @@ Templates: `blank`, `calculator`, `notes`, `weather`, `camera`.
 
 ## pooria-mobile run
 
-Desktop simulator (default): compiles `src/main.por` (via `pooria.json`/`pooria-mobile.json`
+Desktop simulator (default): compiles `src/main.pooria` (via `pooria.json`/`pooria-mobile.json`
 `main`) to `build/app.pbc`, then loops: boot event → render UI as text → you type commands:
 
 ```

@@ -22,11 +22,11 @@ unit/scaffold tests still run.
   AndroidX dependencies need a justification in the PR.
 - POORIA examples/templates must run on the desktop simulator *and* compile
   for Android from the same source. Add/extend tests in `tests/` for any
-  behavioural change to `lib/Mobile.por`, the host protocol, or effects.
+  behavioural change to `lib/Mobile.pooria`, the host protocol, or effects.
 - Honest status: document limitations in `docs/RUNTIME.md` when a feature
   is partial; don't claim capabilities a test can't demonstrate.
 - Canonical resources live in `src/pooria_mobile/resources/`. Root copies
-  (`runtime/lib/Mobile.por`, `examples/*/main.por`) are synced copies —
+  (`runtime/lib/Mobile.pooria`, `examples/*/main.pooria`) are synced copies —
   `tests/test_embed_runner.py::SyncTests` fails if they drift.
 - Conventional commits welcome (`feat:`, `fix:`, `docs:`, `ci:`).
 

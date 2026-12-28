@@ -1,7 +1,7 @@
-# Mobile API (`lib/Mobile.por` + host effects)
+# Mobile API (`lib/Mobile.pooria` + host effects)
 
-`lib/Mobile.por` is pure POORIA on top of the stock stdlib, so the same code
-runs on the desktop simulator and on Android. Import it in `src/main.por`:
+`lib/Mobile.pooria` is pure POORIA on top of the stock stdlib, so the same code
+runs on the desktop simulator and on Android. Import it in `src/main.pooria`:
 
 ```pooria
 use "../lib/Mobile".

@@ -2,7 +2,7 @@
 
 ```
 ┌────────────────────────────── host (developer machine / CI) ─────────────────────────────┐
-│  por build src/main.por ──► build/app.pbc   (verified bytecode, stdlib compiled in)       │
+│  por build src/main.pooria ──► build/app.pbc   (verified bytecode, stdlib compiled in)       │
 │  pooria-mobile build: stage app.pbc ─► android/app/src/main/assets/app.pbc                │
 │  Gradle + CMake/NDK:  pinned pooria-language C core ─► lib/arm64-v8a/libpooria.so (+v7a,x86_64) │
 └───────────────────────────────────────┬───────────────────────────────────────────────────┘
@@ -20,7 +20,7 @@
 
 ## Layers
 
-1. **POORIA application** (`src/main.por` + `lib/Mobile.por`). Pure POORIA.
+1. **POORIA application** (`src/main.pooria` + `lib/Mobile.pooria`). Pure POORIA.
    Reads the event, computes a declarative UI tree + effects + next state,
    calls `Mobile.respond`. Runs identically on desktop (`por run app.pbc`)
    and on Android (inside the VM). This is the developer's primary language

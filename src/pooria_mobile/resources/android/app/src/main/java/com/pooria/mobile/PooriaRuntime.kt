@@ -10,7 +10,7 @@ import java.util.concurrent.Executors
 
 /**
  * Hosts the POORIA VM (libpooria.so) and speaks the file protocol defined by
- * lib/Mobile.por:
+ * lib/Mobile.pooria:
  *
  *   before a run:  <filesDir>/.pooria-mobile/event.json + state.json
  *   after  a run:  <filesDir>/.pooria-mobile/result.json

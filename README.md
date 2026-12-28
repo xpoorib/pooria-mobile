@@ -98,7 +98,7 @@ Android host (Kotlin): writes event.json + state.json ─► JNI nativeRun ─�
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, protocol, key decisions |
 | [docs/CLI.md](docs/CLI.md) | `new/run/build/export/doctor/check/clean` reference |
 | [docs/UI.md](docs/UI.md) | Declarative UI nodes, events, navigation |
-| [docs/API.md](docs/API.md) | `Mobile.por` functions + effect catalog |
+| [docs/API.md](docs/API.md) | `Mobile.pooria` functions + effect catalog |
 | [docs/ANDROID.md](docs/ANDROID.md) | Toolchain, signing, publishing (Play/Myket), troubleshooting |
 | [docs/RELEASE.md](docs/RELEASE.md) | Framework release process |
 | [docs/IOS.md](docs/IOS.md) | iOS future-milestone design (not implemented) |
@@ -120,10 +120,10 @@ repository secrets — **never commit signing keys or secrets**
 
 ```
 src/pooria_mobile/            CLI (Python, stdlib-only)
-  resources/lib/Mobile.por    POORIA Mobile shim (pure POORIA)
+  resources/lib/Mobile.pooria    POORIA Mobile shim (pure POORIA)
   resources/templates/        blank/calculator/notes/weather/camera apps
   resources/android/          Kotlin host + JNI/CMake runtime template
-runtime/lib/Mobile.por        synced copy of the shim (test-enforced)
+runtime/lib/Mobile.pooria        synced copy of the shim (test-enforced)
 runtime/native/por_runner.c   desktop runner for the embed code path
 examples/                     synced runnable examples
 scripts/fetch-pooria.py       fetch pinned pooria-language sources

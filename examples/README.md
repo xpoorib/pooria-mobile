@@ -1,6 +1,6 @@
 # Examples
 
-Each folder is a complete POORIA Mobile app's POORIA side (`main.por`).
+Each folder is a complete POORIA Mobile app's POORIA side (`main.pooria`).
 Generate a full runnable/buildable project from one with:
 
 ```sh

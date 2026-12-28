@@ -179,7 +179,7 @@ class SimulatorTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, tmp, True)
         project = Path(tmp) / "app"
         new_project(project, template="blank")
-        (project / "src" / "main.por").write_text('print("hello").\n')
+        (project / "src" / "main.pooria").write_text('print("hello").\n')
         host = DesktopHost(project, por=POR)
         host.compile()
         with self.assertRaises(SimulatorError):

@@ -1,7 +1,7 @@
 """Locating/building the upstream `por` compiler and fetching its sources.
 
 POORIA Mobile does not vendor the language runtime. Host builds need the
-`por` binary (to compile .por -> .pbc and to run the desktop simulator);
+`por` binary (to compile .pooria -> .pbc and to run the desktop simulator);
 Android builds need the pinned C sources (to compile libpooria.so with the
 NDK). Both come from xpoorib/pooria-language at POORIA_LANGUAGE_COMMIT.
 """
