@@ -1,4 +1,4 @@
-# Mobile.por - the POORIA Mobile application shim.
+# Mobile.pooria - the POORIA Mobile application shim.
 #
 # This is the user-facing standard library for POORIA Mobile apps. It is
 # written in pure POORIA on top of the stock modules (Files, JSON, Strings,
