@@ -11,6 +11,8 @@ import android.provider.MediaStore
 import android.util.TypedValue
 import android.view.View
 import android.view.WindowInsets
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -61,6 +63,9 @@ class MainActivity : Activity(), PooriaRuntime.DeviceBridge {
     @Volatile
     private var pendingPermissions: List<String> = emptyList()
 
+    // Predictive-back callback registered on API 33+ (see registerBackCallback).
+    private var backCallback: OnBackInvokedCallback? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -91,9 +96,50 @@ class MainActivity : Activity(), PooriaRuntime.DeviceBridge {
         )
         setContentView(root)
         applyWindowInsets(root)
+        registerBackCallback()
 
         runtime = PooriaRuntime(applicationContext, this)
         dispatch(bootEvent())
+    }
+
+    /**
+     * Back-button handling across API levels. Apps targeting Android 15
+     * (API 35, our targetSdk) are opted into predictive back by default,
+     * which means the legacy [onBackPressed] override below is NOT called;
+     * without this callback the system would simply finish the activity and
+     * POORIA would never see its "back" event. On API 33+ we therefore
+     * register an [OnBackInvokedCallback]; on API 26-32 the legacy override
+     * remains the dispatch path. The two never fire for the same press: the
+     * system uses the callback mechanism when it is enabled by default, and
+     * the legacy path when it is not.
+     */
+    private fun registerBackCallback() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val callback = OnBackInvokedCallback { dispatchBackEvent() }
+            backCallback = callback
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback
+            )
+        }
+    }
+
+    override fun onDestroy() {
+        val callback = backCallback
+        if (callback != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            onBackInvokedDispatcher.unregisterOnBackInvokedCallback(callback)
+        }
+        backCallback = null
+        super.onDestroy()
+    }
+
+    private fun dispatchBackEvent() {
+        val event = JSONObject()
+            .put("type", "back")
+            .put("screen", runtime.currentScreen)
+            .put("device", deviceInfo())
+            .put("payload", JSONObject())
+            .put("services", JSONObject())
+        dispatch(event)
     }
 
     private fun applyWindowInsets(root: View) {
@@ -193,15 +239,12 @@ class MainActivity : Activity(), PooriaRuntime.DeviceBridge {
         }
     }
 
+    // Legacy back path for API 26-32. On API 33+ with predictive back
+    // enabled (the targetSdk 35 default) the OnBackInvokedCallback
+    // registered in registerBackCallback() handles the press instead.
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        val event = JSONObject()
-            .put("type", "back")
-            .put("screen", runtime.currentScreen)
-            .put("device", deviceInfo())
-            .put("payload", JSONObject())
-            .put("services", JSONObject())
-        dispatch(event)
+        dispatchBackEvent()
     }
 
     // -- DeviceBridge: camera ----------------------------------------------------

@@ -70,6 +70,15 @@ class PooriaRuntime(
     var currentScreen: String = "home"
         private set
 
+    /**
+     * Most recent "device" map seen in an incoming event. Echoed into
+     * effects_result events so POORIA code calling Mobile.device() sees the
+     * same device info on every run - not an empty map after the first
+     * round-trip (the desktop simulator always sends it).
+     */
+    @Volatile
+    private var lastDevice: JSONObject? = null
+
     @Volatile
     private var cachedPbc: ByteArray? = null
 
@@ -117,7 +126,9 @@ class PooriaRuntime(
             val nextEvent = JSONObject()
                 .put("type", "effects_result")
                 .put("screen", currentScreen)
+                .put("payload", JSONObject())
                 .put("services", JSONObject(services as Map<*, *>))
+            lastDevice?.let { nextEvent.put("device", it) }
             result = runOnce(nextEvent)
             rounds++
         }
@@ -143,6 +154,7 @@ class PooriaRuntime(
     }
 
     private fun runOnce(event: JSONObject): JSONObject {
+        event.optJSONObject("device")?.let { lastDevice = it }
         return try {
             mobileDir.mkdirs()
             if (resultFile.exists()) resultFile.delete()

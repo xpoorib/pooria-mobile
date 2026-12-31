@@ -6,8 +6,59 @@ All notable changes to POORIA Mobile are documented here.
 
 ### Fixed
 
+- **Runtime pin bumped `b52ee819…` → `c346c1c1…`** (pooria-language).
+  The old pin predated upstream's `.por` → `.pooria` rename: its module
+  loader did not resolve `use "../lib/Mobile"` against `Mobile.pooria`,
+  so *no template compiled*. The new pin's loader accepts both
+  extensions. `scripts/fetch-pooria.py` and the CLI now align an existing
+  managed checkout to the pin (and rebuild a stale `por`) instead of
+  silently reusing a pre-bump fetch; `doctor` warns on a mismatched
+  checkout. Upstream ships an MIT `LICENSE` at the new pin.
 - Artifact verification is AAB-aware (`base/`-prefixed entries), so valid
   release bundles are no longer rejected by `pooria-mobile build --aab`.
+- Android host parity: `effects_result` events now echo the boot
+  event's `device` map and carry an empty `payload`, matching the
+  desktop simulator (previously `Mobile.device()` returned `{}` after
+  the first effect round on Android).
+- Android 15 back button: the host registers an `OnBackInvokedCallback`
+  on API 33+ (predictive back is the targetSdk 35 default and bypasses
+  legacy `onBackPressed()`), so POORIA `back` events fire again;
+  API 26–32 keep the legacy path.
+- `http.request` on Android now enforces the 2 MiB cap *while* reading
+  instead of buffering the whole response first.
+- `secure.set` on Android uses `SharedPreferences.commit()` so a stored
+  secret is durable before success is reported.
+- Desktop simulator echoes the currently shown screen into later
+  events (like `PooriaRuntime.currentScreen` on Android).
+- `pooria-mobile run --device` checks for adb and an authorized device
+  before starting the Gradle build (fail fast).
+- `doctor`: Gradle version probed once; `target abi` only passes when
+  an NDK is actually present (a host C compiler no longer counts).
+- `build` rejects `--release --debug` and `--apk --aab` conflicts
+  instead of silently preferring one side.
+
+### Added
+
+- **`vault` template + example** (`templates/vault/`, `examples/vault/`):
+  Keystore secure storage, SQLite create/insert/query, long-press and
+  back-event handling — previously unexercised by any sample.
+- Shim helpers in `lib/Mobile.pooria`: `event_screen()`,
+  `event_long_press()`, `divider()`, `fx_sqlite_exec()`, `fx_media_stop()`
+  (the `divider` node was already rendered by both hosts but had no
+  builder, and long-press events could not be read from POORIA at all).
+- `pooria-mobile build --ios`: explicitly unsupported — prints why and
+  exits 2 (no silent fake artifact, no usage-error confusion).
+- `doctor` gains an informational `ios toolchain` check that warns on
+  every host OS and never passes while iOS is unsupported.
+- `docs/PLATFORMS.md`: platform support matrix with Android device
+  requirements, build-host prerequisites, simulator effect fidelity,
+  and the unsupported-feature list. `docs/IOS.md` rewritten as a
+  feasibility investigation with the gates required before iOS may be
+  claimed.
+- Tests: `tests/test_platforms.py` (pin consistency, doctor/iOS
+  honesty, CLI validation, simulator secure/SQLite units, fail-fast
+  device checks) and simulator e2e coverage for the `vault` template,
+  screen echoing, and the new shim helpers.
 
 ## [0.1.0] - MVP
 

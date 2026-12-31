@@ -41,6 +41,9 @@ class DesktopHost:
         self.mobile_dir = self.home / ".pooria-mobile"
         self.mobile_dir.mkdir(parents=True, exist_ok=True)
         self.state: dict = {}
+        # Screen of the last rendered UI, echoed into later events exactly
+        # like PooriaRuntime.currentScreen on Android does.
+        self.screen = "home"
         self.pbc = self.project / "build" / "app.pbc"
         main = self.project / "src" / "main.pooria"
         if not main.is_file():
@@ -104,6 +107,9 @@ class DesktopHost:
         result = json.loads(result_path.read_text(encoding="utf-8"))
         if isinstance(result.get("state"), dict):
             self.state = result["state"]
+        ui = result.get("ui")
+        if isinstance(ui, dict) and ui.get("screen"):
+            self.screen = str(ui["screen"])
         return result
 
     # -- effect simulation --------------------------------------------------
@@ -262,6 +268,7 @@ class DesktopHost:
         event.setdefault("device", self._device())
         event.setdefault("payload", {})
         event.setdefault("services", {})
+        event.setdefault("screen", self.screen)
         result = self._run_pbc(event)
         rounds = 0
         while rounds < MAX_EFFECT_ROUNDS:

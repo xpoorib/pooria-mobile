@@ -25,6 +25,6 @@ public issue. Please include steps to reproduce and affected versions.
   validate on a real device before publishing.
 - Trim manifest permissions to what your app actually uses.
 - The pinned POORIA runtime is fetched from `xpoorib/pooria-language`;
-  review the pinned commit (`b52ee819d0db11346a1edef8ec707cb721896152`)
-  before bumping it. Upstream currently ships no `LICENSE` file — see
-  `docs/RUNTIME.md`.
+  review the pinned commit (`c346c1c121d65733a61b16bea3baedefc8c06f7f`)
+  before bumping it. Upstream ships an MIT `LICENSE` at the pinned
+  commit; sources are fetched, not vendored — see `docs/RUNTIME.md`.

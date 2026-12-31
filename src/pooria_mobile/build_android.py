@@ -251,15 +251,8 @@ def export_release(project: Path, out_dir: Path | None = None, fetch: bool = Tru
     return out
 
 
-def run_on_device(project: Path, fetch: bool = True) -> int:
-    manifest = load_mobile_manifest(project)
-    apk = build_android(project, release=False, kind="apk", fetch=fetch)
-    adb = find_adb()
-    if adb is None:
-        raise BuildError(
-            "adb not found. Install Android platform-tools and set "
-            "ANDROID_HOME (see `pooria-mobile doctor`)."
-        )
+def first_authorized_device(adb: Path) -> str:
+    """First authorized device/emulator serial from `adb devices`."""
     check = subprocess.run(
         [str(adb), "devices"], capture_output=True, text=True, timeout=60
     )
@@ -273,7 +266,21 @@ def run_on_device(project: Path, fetch: bool = True) -> int:
             "No authorized Android device/emulator found (adb devices is empty). "
             "Connect a device with USB debugging or start an emulator."
         )
-    serial = devices[0]
+    return devices[0]
+
+
+def run_on_device(project: Path, fetch: bool = True) -> int:
+    manifest = load_mobile_manifest(project)
+    # Fail fast: check adb and device availability *before* spending minutes
+    # on a Gradle build whose APK would have nowhere to go.
+    adb = find_adb()
+    if adb is None:
+        raise BuildError(
+            "adb not found. Install Android platform-tools and set "
+            "ANDROID_HOME (see `pooria-mobile doctor`)."
+        )
+    serial = first_authorized_device(adb)
+    apk = build_android(project, release=False, kind="apk", fetch=fetch)
     print(f"Installing {apk.name} on {serial} ...")
     install = subprocess.run(
         [str(adb), "-s", serial, "install", "-r", str(apk)],

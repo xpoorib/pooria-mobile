@@ -12,5 +12,5 @@ __version__ = "0.1.0"
 # at exactly this commit (instead of vendoring a copy), and host builds use
 # it to produce the `por` compiler binary. Bump deliberately, with tests.
 POORIA_LANGUAGE_REPO = "https://github.com/xpoorib/pooria-language"
-POORIA_LANGUAGE_COMMIT = "b52ee819d0db11346a1edef8ec707cb721896152"
+POORIA_LANGUAGE_COMMIT = "c346c1c121d65733a61b16bea3baedefc8c06f7f"
 POORIA_VERSION = "0.1.0"

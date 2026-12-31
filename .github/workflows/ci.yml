@@ -51,7 +51,7 @@ jobs:
           POR_BIN: ${{ github.workspace }}/third_party/pooria-language/por
         run: |
           set -e
-          for t in blank calculator notes weather camera; do
+          for t in blank calculator notes weather camera vault; do
             echo "== template: $t =="
             .venv/bin/pooria-mobile new "/tmp/tpl-$t" --template "$t" --force >/dev/null
             .venv/bin/pooria-mobile check --project "/tmp/tpl-$t" --no-fetch

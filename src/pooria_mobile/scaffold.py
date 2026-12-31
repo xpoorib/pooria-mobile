@@ -59,6 +59,11 @@ TEMPLATES = {
             "android.permission.POST_NOTIFICATIONS",
         ],
     },
+    "vault": {
+        "title": "Vault & Data",
+        "description": "Keystore secure storage, SQLite, long-press and back events.",
+        "permissions": [],
+    },
 }
 
 _TEXT_SUFFIXES = {".kts", ".xml", ".properties", ".pro", ".txt", ".md"}

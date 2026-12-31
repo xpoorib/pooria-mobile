@@ -13,7 +13,8 @@ pooria-mobile new my-app --template calculator
 pooria-mobile new my-app --template notes --app-id com.example.myapp
 ```
 
-Templates: `blank`, `calculator`, `notes`, `weather`, `camera`.
+Templates: `blank`, `calculator`, `notes`, `weather`, `camera`, `vault`
+(secure storage + SQLite + long-press/back).
 
 ## pooria-mobile run
 
@@ -38,6 +39,10 @@ HTTP and SQLite effects are real in the simulator (urllib/sqlite3).
 pooria-mobile run --device     # build debug APK, adb install, launch
 ```
 
+`run --device` checks for `adb` and an authorized device/emulator
+**before** building, so a missing device fails in seconds instead of
+after a full Gradle build.
+
 ## pooria-mobile build
 
 Real Android build. Requires JDK 17+, Gradle 8.9+ (or a wrapper), Android SDK 35,
@@ -48,7 +53,12 @@ pooria-mobile build                 # debug APK (default)
 pooria-mobile build --release       # release APK (signed only with keystore.properties)
 pooria-mobile build --release --aab # release Android App Bundle (store format)
 pooria-mobile build --no-fetch      # do not auto-fetch POORIA sources
+pooria-mobile build --ios           # not supported: explains why, exits 2 (see docs/IOS.md)
 ```
+
+`--release --debug` and `--apk --aab` are rejected as conflicts (exit 2)
+rather than silently preferring one side. There is no iOS build: the
+flag exists so the failure is an explanation, not a usage error.
 
 Steps (fails loudly at each): ensure `por`, compile verified `app.pbc`, scaffold `android/`
 if missing, stage bytecode asset, run Gradle with `-Ppooria.src=<pinned checkout>`,
@@ -61,9 +71,13 @@ with `SHA256SUMS.txt` and `BUILD_INFO.json` (signed flag included).
 
 ## pooria-mobile doctor [--json]
 
-Checks: Python ≥3.9, `por` binary (+version), pinned sources present, JDK 17+,
+Checks: Python ≥3.9, `por` binary (+version), pinned sources present **and at
+the pinned commit** (a stale checkout warns), JDK 17+,
 Gradle/wrapper, Android SDK (platform android-35, build-tools 35, NDK with CMake
-toolchain for arm64, SDK CMake), adb, git. Exit 1 if any blocking check fails.
+toolchain for arm64, SDK CMake), adb, git — plus an informational
+`ios toolchain` check that **warns on every host** (iOS builds are not
+supported; see docs/IOS.md) and a `target abi` check that only passes when an
+NDK is actually present. Exit 1 if any blocking check fails.
 Desktop simulation needs only Python + `por`; Android builds need everything.
 
 ## pooria-mobile check / clean / version

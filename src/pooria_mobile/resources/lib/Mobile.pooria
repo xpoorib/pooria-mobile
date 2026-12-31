@@ -135,6 +135,37 @@ function event_id() as Text
   return "".
 end
 
+# Screen the host was showing when it sent this event (echoed by the host;
+# "home" until your program reports its first screen).
+function event_screen() as Text
+  let ev as Map[Any, Any] be event().
+  if Collections.has(ev, "screen") then
+    attempt
+      return Conversion.expect_text(ev["screen"]).
+    rescue e as Error
+      print("Mobile: event.screen is not text").
+    end
+  end
+  return "home".
+end
+
+# True when this tap event came from a long-press (payload.long_press).
+function event_long_press() as Bool
+  let out as Bool be false.
+  let ev as Map[Any, Any] be event().
+  if Collections.has(ev, "payload") then
+    attempt
+      let payload as Map[Any, Any] be Conversion.expect_map(ev["payload"]).
+      if Collections.has(payload, "long_press") then
+        set out to Conversion.expect_bool(payload["long_press"]).
+      end
+    rescue e as Error
+      print("Mobile: payload.long_press is not a bool").
+    end
+  end
+  return out.
+end
+
 # Text typed values typed by the user into input fields, keyed by input id.
 # The host collects every input's current text on each tap event.
 function inputs() as Map[Any, Any]
@@ -312,6 +343,10 @@ function progress(value as Int) as Map[Any, Any]
   return {"kind": "progress", "value": value}.
 end
 
+function divider() as Map[Any, Any]
+  return {"kind": "divider"}.
+end
+
 # Top-level screen wrapper. "name" is yours to route on (stored by the host
 # and echoed back in later events); "title" is shown in the app bar.
 function screen(name as Text, title as Text, body as Map[Any, Any]) as Map[Any, Any]
@@ -370,8 +405,16 @@ function fx_sqlite_query(id as Text, sql as Text) as Map[Any, Any]
   return fx(id, "sqlite.query", {"sql": sql}).
 end
 
+function fx_sqlite_exec(id as Text, sql as Text) as Map[Any, Any]
+  return fx(id, "sqlite.exec", {"sql": sql}).
+end
+
 function fx_media_play(id as Text, src as Text) as Map[Any, Any]
   return fx(id, "media.play", {"src": src}).
+end
+
+function fx_media_stop(id as Text) as Map[Any, Any]
+  return fx(id, "media.stop", {}).
 end
 
 function fx_background(id as Text, delay_seconds as Int) as Map[Any, Any]
