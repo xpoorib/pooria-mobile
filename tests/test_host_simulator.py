@@ -170,6 +170,85 @@ class SimulatorTests(unittest.TestCase):
         result = self.tap(host, "sensor")
         self.assertTrue(any("Accelerometer" in t for t in result_texts(result)))
 
+    def test_vault_secure_sqlite_longpress_and_back(self):
+        host = self.make_host("vault")
+        result = host.run_event({"type": "boot", "screen": "vault"})
+        for button in ("save_secret", "load_secret", "add_item", "help"):
+            self.assertIn(button, button_ids(result["ui"]))
+        self.assertIn("divider", ui_kinds(result["ui"]))
+        # SQLite: create (round 1) -> insert + query (round 2), quote escaped.
+        result = self.tap(host, "add_item", inputs={"item": "O'Brien tools"})
+        texts = result_texts(result)
+        self.assertTrue(any("Item added." in t for t in texts), texts)
+        self.assertTrue(any("O'Brien tools" in t for t in texts), texts)
+        self.assertTrue((host.mobile_dir / "app.db").is_file())
+        # Secure storage round-trip; the secret itself is never rendered.
+        result = self.tap(host, "save_secret", inputs={"secret": "s3cr3t"})
+        self.assertTrue(
+            any("Secret saved securely." in t for t in result_texts(result))
+        )
+        result = self.tap(host, "load_secret")
+        texts = result_texts(result)
+        self.assertTrue(any("Secret found (length 6)" in t for t in texts), texts)
+        self.assertFalse(any("s3cr3t" in t for t in texts), texts)
+        # Long-press vs tap, and the hardware/system back event.
+        result = host.run_event(
+            {
+                "type": "tap",
+                "id": "help",
+                "payload": {"inputs": {}, "long_press": True},
+            }
+        )
+        self.assertTrue(
+            any("Long-press detected" in t for t in result_texts(result))
+        )
+        result = self.tap(host, "help")
+        self.assertTrue(any("That was a tap" in t for t in result_texts(result)))
+        result = host.run_event({"type": "back", "payload": {"inputs": {}}})
+        self.assertTrue(
+            any("Back pressed" in t for t in result_texts(result))
+        )
+
+    def test_event_screen_is_echoed_to_later_events(self):
+        # Parity with Android's PooriaRuntime.currentScreen: after a run
+        # reports screen "calc", the next event the host sends carries it
+        # even when the caller did not set one explicitly.
+        host = self.make_host("calculator")
+        host.run_event({"type": "boot", "screen": "calc"})
+        host.run_event({"type": "tap", "id": "d1", "payload": {"inputs": {}}})
+        import json as _json
+
+        event = _json.loads((host.mobile_dir / "event.json").read_text())
+        self.assertEqual(event["screen"], "calc")
+
+    def test_shim_helpers_divider_media_stop_sqlite_exec(self):
+        tmp = tempfile.mkdtemp(prefix="pooria-helpers-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        project = Path(tmp) / "app"
+        new_project(project, template="blank")
+        (project / "src" / "main.pooria").write_text(
+            'use "../lib/Mobile".\n'
+            'let st as Map[Any, Any] be Mobile.state().\n'
+            'if Mobile.event_type() == "effects_result" then\n'
+            '  if Mobile.service_error("ms") == "" and Mobile.service_error("dbx") == "" then\n'
+            '    set st["msg"] to "helpers ok".\n'
+            "  else\n"
+            '    set st["msg"] to "helpers failed".\n'
+            "  end\n"
+            '  Mobile.show(Mobile.screen("helpers", "Helpers", Mobile.column([Mobile.text(Mobile.state_text(st, "msg", "")), Mobile.divider()])), st).\n'
+            "else\n"
+            '  Mobile.respond(Mobile.screen("helpers", "Helpers", Mobile.column([Mobile.text("working"), Mobile.divider()])), st, [Mobile.fx_media_stop("ms"), Mobile.fx_sqlite_exec("dbx", "CREATE TABLE IF NOT EXISTS t(x TEXT)")]).\n'
+            "end\n"
+        )
+        host = DesktopHost(project, por=POR)
+        host.compile()
+        result = host.run_event({"type": "boot", "screen": "helpers"})
+        self.assertIn("divider", ui_kinds(result["ui"]))
+        self.assertTrue(
+            any("helpers ok" in t for t in result_texts(result)),
+            result_texts(result),
+        )
+
     def test_missing_respond_is_an_error(self):
         # A program that never calls Mobile.respond must surface as an error,
         # not a silent hang: write a broken main and expect SimulatorError.
@@ -188,6 +267,23 @@ class SimulatorTests(unittest.TestCase):
 
 def result_texts(result: dict) -> list[str]:
     return ui_texts(result.get("ui") or {})
+
+
+def ui_kinds(ui) -> list[str]:
+    out: list[str] = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            if node.get("kind"):
+                out.append(str(node["kind"]))
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(ui)
+    return out
 
 
 if __name__ == "__main__":

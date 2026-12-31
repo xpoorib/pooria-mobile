@@ -16,7 +16,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .pooria_env import candidate_source_dirs, find_pooria_sources, por_version
+from . import POORIA_LANGUAGE_COMMIT
+from .pooria_env import candidate_source_dirs, find_pooria_sources, por_version, sources_commit
 from .build_android import find_adb
 
 PASS, WARN, FAIL = "pass", "warn", "fail"
@@ -92,7 +93,17 @@ def run_checks(project_dir: Path | None = None) -> list[dict]:
 
     sources = find_pooria_sources(project_dir)
     if sources is not None:
-        add("pooria-language sources", PASS, str(sources))
+        head = sources_commit(sources)
+        if head is not None and head != POORIA_LANGUAGE_COMMIT:
+            add(
+                "pooria-language sources",
+                WARN,
+                f"{sources} (commit {head[:12]}..., pin {POORIA_LANGUAGE_COMMIT[:12]}...)",
+                "run scripts/fetch-pooria.py to align the checkout with the pin "
+                "(a stale checkout may not understand .pooria imports)",
+            )
+        else:
+            add("pooria-language sources", PASS, str(sources))
     else:
         add(
             "pooria-language sources",
@@ -129,7 +140,9 @@ def run_checks(project_dir: Path | None = None) -> list[dict]:
     if wrapper is not None and wrapper.is_file():
         add("gradle", PASS, f"wrapper at {wrapper}")
     elif gradle:
-        add("gradle", PASS, f"{gradle} ({_run_text([gradle, '--version'], 30).splitlines()[0] if _run_text([gradle, '--version'], 30).strip() else '?'})")
+        version_text = _run_text([gradle, "--version"], 30).strip()
+        first = version_text.splitlines()[0] if version_text else "?"
+        add("gradle", PASS, f"{gradle} ({first})")
     else:
         add(
             "gradle",
@@ -140,6 +153,7 @@ def run_checks(project_dir: Path | None = None) -> list[dict]:
 
     # Android SDK
     sdk = find_sdk()
+    ndk_found = False
     if sdk is None:
         add(
             "android sdk",
@@ -170,6 +184,7 @@ def run_checks(project_dir: Path | None = None) -> list[dict]:
             (n / "build" / "cmake" / "android.toolchain.cmake").is_file() for n in ndks
         )
         if ndks and arm64_toolchain:
+            ndk_found = True
             add("android ndk (arm64)", PASS, ", ".join(n.name for n in ndks))
         else:
             add(
@@ -200,10 +215,43 @@ def run_checks(project_dir: Path | None = None) -> list[dict]:
     )
     add(
         "target abi",
-        PASS if shutil.which("cc") or shutil.which("clang") or (sdk and (sdk / "ndk").is_dir()) else WARN,
-        "arm64-v8a primary; armeabi-v7a + x86_64 also built",
-        "",
+        PASS if ndk_found else WARN,
+        "arm64-v8a primary; armeabi-v7a + x86_64 also built"
+        if ndk_found
+        else "arm64-v8a primary target, but no NDK found above, so no "
+        "device binaries can be built yet (a host C compiler alone does not "
+        "produce Android binaries)",
+        "" if ndk_found else 'sdkmanager "ndk;27.2.12479018"',
     )
+    # iOS: informational only, on every host OS. pooria-mobile ships no iOS
+    # build (see docs/IOS.md), so this check must never report PASS; it
+    # exists so `doctor` output can never be read as claiming iOS support.
+    xcodebuild = shutil.which("xcodebuild")
+    if xcodebuild:
+        add(
+            "ios toolchain",
+            WARN,
+            f"{xcodebuild} present, but pooria-mobile has no iOS build command - "
+            "iOS is not supported in this release (see docs/IOS.md)",
+            "do not rely on iOS builds from this version",
+        )
+    elif sys.platform == "darwin":
+        add(
+            "ios toolchain",
+            WARN,
+            "macOS without xcodebuild on PATH; iOS builds would also need "
+            "Xcode and a signing identity - iOS is not supported in this "
+            "release (see docs/IOS.md)",
+            "install Xcode from the App Store; still unsupported by pooria-mobile (docs/IOS.md)",
+        )
+    else:
+        add(
+            "ios toolchain",
+            WARN,
+            f"not available on {sys.platform} (iOS builds require macOS + Xcode); "
+            "pooria-mobile does not support iOS in this release (see docs/IOS.md)",
+            "",
+        )
     _ = candidate_source_dirs(project_dir)  # kept for debugging parity
     return checks
 

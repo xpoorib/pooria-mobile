@@ -50,9 +50,46 @@ def find_pooria_sources(project_dir: Path | None = None) -> Path | None:
     return None
 
 
+def sources_commit(dest: Path) -> str | None:
+    """HEAD commit of a pooria-language checkout, or None if not a git repo."""
+    try:
+        r = subprocess.run(
+            ["git", "-C", str(dest), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except Exception:
+        return None
+    head = (r.stdout or "").strip()
+    return head if r.returncode == 0 and head else None
+
+
+def checkout_pinned(dest: Path, log=lambda msg: print(msg)) -> bool:
+    """Switch a managed checkout to the pinned commit if it is behind/ahead.
+
+    Returns True when HEAD moved, so callers know a previously built `por`
+    binary in that checkout is stale and must be rebuilt. A directory that
+    is not a git checkout is left untouched (we cannot verify it, and it
+    may be a copy the user placed there deliberately).
+    """
+    if not (dest / "src" / "vm.c").is_file():
+        return False
+    head = sources_commit(dest)
+    if head is None or head == POORIA_LANGUAGE_COMMIT:
+        return False
+    log(
+        f"POORIA sources at {dest} are at {head[:12]}... but this "
+        f"pooria-mobile pins {POORIA_LANGUAGE_COMMIT[:12]}... - checking out the pin."
+    )
+    _run(["git", "-C", str(dest), "checkout", "--quiet", POORIA_LANGUAGE_COMMIT])
+    return True
+
+
 def fetch_pooria_sources(dest: Path, log=lambda msg: print(msg)) -> Path:
     """Clone pooria-language at the pinned commit into dest (idempotent)."""
     if (dest / "src" / "vm.c").is_file():
+        checkout_pinned(dest, log=log)
         log(f"POORIA sources already present at {dest}")
         return dest
     if shutil.which("git") is None:
@@ -79,16 +116,31 @@ def fetch_pooria_sources(dest: Path, log=lambda msg: print(msg)) -> Path:
 def ensure_pooria_sources(
     project_dir: Path | None = None, fetch: bool = True, log=lambda msg: print(msg)
 ) -> Path:
+    sources, _switched = _ensure_pooria_sources(project_dir, fetch=fetch, log=log)
+    return sources
+
+
+def _ensure_pooria_sources(
+    project_dir: Path | None = None, fetch: bool = True, log=lambda msg: print(msg)
+) -> tuple[Path, bool]:
+    """Like ensure_pooria_sources, but also reports whether HEAD moved."""
     found = find_pooria_sources(project_dir)
     if found is not None:
-        return found
+        # A checkout explicitly chosen via $POORIA_SRC is the user's own:
+        # never rewrite it. Managed third_party/ checkouts are aligned to
+        # the pin so a stale fetch from before a pin bump cannot silently
+        # produce a compiler/VM that differs from the tested one.
+        env_src = os.environ.get("POORIA_SRC")
+        if env_src and Path(env_src) == found:
+            return found, False
+        return found, checkout_pinned(found, log=log)
     if not fetch:
         raise PooriaEnvError(
             "POORIA runtime sources not found. Fetch them with "
             "`python3 scripts/fetch-pooria.py` or set POORIA_SRC."
         )
     dest = (project_dir or Path.cwd()) / "third_party" / "pooria-language"
-    return fetch_pooria_sources(dest, log=log)
+    return fetch_pooria_sources(dest, log=log), True
 
 
 def find_por(project_dir: Path | None = None) -> Path | None:
@@ -106,24 +158,60 @@ def find_por(project_dir: Path | None = None) -> Path | None:
     return Path(on_path) if on_path else None
 
 
+def _build_por(sources: Path, log=lambda msg: print(msg)) -> Path:
+    binary = sources / "por"
+    log(f"Building the `por` compiler in {sources} (make) ...")
+    if shutil.which("make") is None or (
+        shutil.which("cc") is None and shutil.which("gcc") is None
+    ):
+        raise PooriaEnvError(
+            "a C compiler and make are required to build `por`; "
+            "install gcc/clang + make, or set POR_BIN to a prebuilt binary."
+        )
+    _run(["make", "-s", "-C", str(sources)])
+    if not binary.is_file():
+        raise PooriaEnvError(f"`make` did not produce {binary}")
+    return binary
+
+
 def ensure_por(
     project_dir: Path | None = None, fetch: bool = True, log=lambda msg: print(msg)
 ) -> Path:
+    # An explicit $POR_BIN is the user's own compiler choice: trust it.
+    env_bin = os.environ.get("POR_BIN")
+    if env_bin:
+        p = Path(env_bin)
+        if p.is_file():
+            return p
+    # A `por` binary inside a managed third_party/ checkout is only trusted
+    # if that checkout is still at the pinned commit; after a pin bump the
+    # old binary must be rebuilt from the new sources (this is what made
+    # `.pooria` templates fail against a stale fetch).
+    for base in (project_dir, REPO_ROOT, Path.cwd()):
+        if base is None:
+            continue
+        managed = base / "third_party" / "pooria-language"
+        binary = managed / "por"
+        if binary.is_file() and (managed / "src" / "vm.c").is_file():
+            if not checkout_pinned(managed, log=log):
+                return binary
+            return _build_por(managed, log=log)
+    # Binaries the user placed themselves (project-local ./por or PATH) are
+    # trusted as-is, exactly as before; only tool-managed checkouts are
+    # pin-policed above.
     por = find_por(project_dir)
     if por is not None:
         return por
-    sources = ensure_pooria_sources(project_dir, fetch=fetch, log=log)
+    try:
+        sources, switched = _ensure_pooria_sources(project_dir, fetch=fetch, log=log)
+    except PooriaEnvError:
+        por = find_por(project_dir)
+        if por is not None:
+            return por
+        raise
     binary = sources / "por"
-    if not binary.is_file():
-        log(f"Building the `por` compiler in {sources} (make) ...")
-        if shutil.which("make") is None or shutil.which("cc") is None and shutil.which("gcc") is None:
-            raise PooriaEnvError(
-                "a C compiler and make are required to build `por`; "
-                "install gcc/clang + make, or set POR_BIN to a prebuilt binary."
-            )
-        _run(["make", "-s", "-C", str(sources)])
-    if not binary.is_file():
-        raise PooriaEnvError(f"`make` did not produce {binary}")
+    if not binary.is_file() or switched:
+        return _build_por(sources, log=log)
     return binary
 
 

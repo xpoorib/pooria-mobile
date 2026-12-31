@@ -115,7 +115,7 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(canonical, root_copy)
 
     def test_examples_synced(self):
-        for name in ("calculator", "notes", "weather", "camera"):
+        for name in ("calculator", "notes", "weather", "camera", "vault"):
             canonical = (
                 REPO / f"src/pooria_mobile/resources/templates/{name}/main.pooria"
             ).read_text()

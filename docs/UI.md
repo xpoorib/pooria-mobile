@@ -37,6 +37,7 @@ Mobile.show(ui, st).
 | `Mobile.image(src)` | `image` | ImageView (file path, `content://`, or asset) | remote `http(s)` srcs are *not* fetched silently — fetch via the `http.request` effect, save, then use the file path |
 | `Mobile.spacer(dp)` | `spacer` | empty space | — |
 | `Mobile.progress(value)` | `progress` | horizontal ProgressBar (0–100) | — |
+| `Mobile.divider()` | `divider` | 1dp horizontal rule | — |
 | `Mobile.node(kind, attrs)` | any | escape hatch / custom attrs | set `weight`, `padding`, … |
 
 Add attributes by mutating the returned map (maps are reference values):
@@ -52,7 +53,7 @@ set title["bold"] to true.
 | `type` | Meaning | Key fields |
 |---|---|---|
 | `boot` | first run (and retries) | `device` |
-| `tap` | button pressed | `id`, `payload.inputs`, `payload.long_press` |
+| `tap` | button pressed | `id`, `payload.inputs`, `payload.long_press` (read it with `Mobile.event_long_press()`); `screen` echoes the currently shown screen (`Mobile.event_screen()`) |
 | `back` | Android back button | `screen` |
 | `effects_result` | device services answered | `services` (see API.md) |
 | `background` | a scheduled job fired (no Activity) | — |

@@ -1,5 +1,12 @@
 # Android builds
 
+> Runtime device requirements and the full build-host prerequisite table
+> live in [docs/PLATFORMS.md](PLATFORMS.md). Short version: any Android
+> 8.0+ (API 26+) arm64-v8a device (or x86_64 emulator) with USB debugging
+> can run these apps; building needs JDK 17+, Gradle 8.9+, SDK platform
+> 35 + build-tools 35, NDK 27.x and CMake 3.22.1 (`pooria-mobile doctor`
+> checks each one).
+
 ## Requirements
 
 | Tool | Version | Why |
@@ -106,3 +113,12 @@ a review pass before publication. This project makes no guarantee of Myket
   `assets/app.pbc` automatically. Check logcat tag `PooriaVM` for VM traces.
 - HTTP `403`/cleartext errors → use `https://` URLs; Android blocks
   cleartext by default for targetSdk 28+.
+- Back button closes the app instead of delivering a POORIA `back`
+  event (Android 15 / API 35) → rebuild with the current template. The
+  host registers an `OnBackInvokedCallback` on API 33+ because
+  predictive back (the targetSdk 35 default) bypasses the legacy
+  `onBackPressed()` override; API 26–32 keep using the legacy path.
+- `Mobile.device()` is empty on follow-up runs → rebuild with the
+  current template: `effects_result` events now echo the boot event's
+  device map (and an empty `payload`) exactly like the desktop
+  simulator does.

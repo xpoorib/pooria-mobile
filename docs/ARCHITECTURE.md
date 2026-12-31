@@ -55,8 +55,10 @@
   run and thread state explicitly. Phase 2 (below) removes this.
 - **Fetch, don't vendor, the VM.** Builds clone `xpoorib/pooria-language`
   at a pinned commit (`scripts/fetch-pooria.py`, overridable via
-  `POORIA_SRC`). One source of truth; also sidesteps the missing upstream
-  licence file (see `docs/RUNTIME.md`).
+  `POORIA_SRC`). One source of truth. The pin must be understood by the
+  compiler's module loader (`.pooria` imports included) — a stale pin
+  once broke every template; fetch/ensure now align managed checkouts
+  to the pin (see `docs/RUNTIME.md`).
 - **Effects for device services.** POORIA's native table is fixed upstream;
   adding `mob_*` natives would require patching `natives.c`. Effects keep
   the boundary explicit, serialisable and simulator-friendly. Downside:
@@ -74,5 +76,7 @@
 2. Direct JNI-backed `mob_*` natives for streaming sensors, audio players,
    HTTP streaming — replacing effect round-trips where latency matters.
 3. Richer gestures (swipe/drag), video surface node, list virtualisation.
-4. iOS host (Swift shell + same `.pbc` + Darwin build of the VM core).
-   See `docs/IOS.md`.
+4. iOS host (Swift shell + same `.pbc` + Darwin build of the VM core) —
+   feasibility investigated, **not implemented**; see `docs/IOS.md` for
+   the component mapping and the gates that must pass before support
+   may be claimed, and `docs/PLATFORMS.md` for the support matrix.

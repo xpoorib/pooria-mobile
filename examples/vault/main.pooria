@@ -1,0 +1,168 @@
+# Vault & Data - a POORIA Mobile example.
+#
+# Demonstrates host effects and events the other templates do not cover:
+#   * secure storage   (secure.set / secure.get - Android Keystore on
+#                       Android; a clearly-flagged plaintext file in the
+#                       desktop simulator, never ship secrets there)
+#   * SQLite           (sqlite.exec to create + insert, sqlite.query to list)
+#   * long-press taps  (Mobile.event_long_press())
+#   * the back event   (etype == "back")
+#
+# Two flows need two effect rounds, which the host supports (up to 3
+# chained rounds): "Add item" first creates the table, then inserts and
+# queries in the next respond.
+#
+# Run on desktop:  pooria-mobile run
+# Run on Android:  pooria-mobile build && pooria-mobile run --device
+
+use "../lib/Mobile".
+use Strings.
+use Collections.
+use Conversion.
+
+function sql_escape(s as Text) as Text
+  return Strings.replace(s, "'", "''").
+end
+
+function build_ui(st as Map[Any, Any]) as Map[Any, Any]
+  let children as List[Any] be [Mobile.text("Vault & Data"), Mobile.divider(), Mobile.spacer(8)].
+  let msg as Text be Mobile.state_text(st, "msg", "").
+  if msg != "" then
+    Collections.push(children, Mobile.text(msg)).
+    Collections.push(children, Mobile.spacer(8)).
+  end
+  Collections.push(children, Mobile.text("Secure storage (Keystore)")).
+  Collections.push(children, Mobile.input("secret", "Secret value", "")).
+  Collections.push(children, Mobile.row([Mobile.button("save_secret", "Save secret"), Mobile.button("load_secret", "Load secret")])).
+  let secret_status as Text be Mobile.state_text(st, "secret_status", "").
+  if secret_status != "" then
+    Collections.push(children, Mobile.text(secret_status)).
+  end
+  Collections.push(children, Mobile.spacer(12)).
+  Collections.push(children, Mobile.divider()).
+  Collections.push(children, Mobile.text("SQLite items")).
+  Collections.push(children, Mobile.input("item", "New item title", "")).
+  Collections.push(children, Mobile.button("add_item", "Add item")).
+  let items as List[Any] be Mobile.state_list(st, "items").
+  let i as Int be 0.
+  while i < len(items) do
+    let item as Map[Any, Any] be Conversion.expect_map(items[i]).
+    Collections.push(children, Mobile.text("- " + Mobile.state_text(item, "title", "(untitled)"))).
+    set i to i + 1.
+  end
+  if len(items) == 0 then
+    Collections.push(children, Mobile.text("No items yet.")).
+  end
+  Collections.push(children, Mobile.spacer(12)).
+  Collections.push(children, Mobile.divider()).
+  Collections.push(children, Mobile.button("help", "Tap or long-press me")).
+  return Mobile.screen("vault", "Vault & Data", Mobile.scroll(Mobile.column(children))).
+end
+
+let st as Map[Any, Any] be Mobile.state().
+let etype as Text be Mobile.event_type().
+let eid as Text be Mobile.event_id().
+
+if etype == "tap" then
+  if eid == "save_secret" then
+    let secret as Text be Mobile.input_value("secret", "").
+    if secret == "" then
+      set st["msg"] to "Type a secret value first.".
+      Mobile.show(build_ui(st), st).
+    else
+      set st["pending"] to "save_secret".
+      Mobile.respond(build_ui(st), st, [Mobile.fx_secure_set("sec_set", "demo_secret", secret)]).
+    end
+  else if eid == "load_secret" then
+    set st["pending"] to "load_secret".
+    Mobile.respond(build_ui(st), st, [Mobile.fx_secure_get("sec_get", "demo_secret")]).
+  else if eid == "add_item" then
+    let title as Text be Mobile.input_value("item", "").
+    if title == "" then
+      set st["msg"] to "Type an item title first.".
+      Mobile.show(build_ui(st), st).
+    else
+      set st["pending"] to "add_item".
+      set st["pending_title"] to title.
+      Mobile.respond(build_ui(st), st, [Mobile.fx_sqlite_exec("db_create", "CREATE TABLE IF NOT EXISTS items(title TEXT)")]).
+    end
+  else if eid == "help" then
+    if Mobile.event_long_press() then
+      set st["msg"] to "Long-press detected (payload.long_press = true).".
+    else
+      set st["msg"] to "That was a tap. Try long-pressing this button.".
+    end
+    Mobile.show(build_ui(st), st).
+  else
+    Mobile.show(build_ui(st), st).
+  end
+else if etype == "back" then
+  set st["msg"] to "Back pressed - you are already on the home screen.".
+  Mobile.show(build_ui(st), st).
+else if etype == "effects_result" then
+  let pending as Text be Mobile.state_text(st, "pending", "").
+  if pending == "save_secret" then
+    let err1 as Text be Mobile.service_error("sec_set").
+    if err1 != "" then
+      set st["secret_status"] to "Secure save failed: " + err1.
+    else
+      set st["secret_status"] to "Secret saved securely.".
+    end
+    set st["pending"] to "".
+    Mobile.show(build_ui(st), st).
+  else if pending == "load_secret" then
+    let err2 as Text be Mobile.service_error("sec_get").
+    if err2 != "" then
+      set st["secret_status"] to "Secure load failed: " + err2.
+    else if Mobile.service_has("sec_get") then
+      let svc as Map[Any, Any] be Mobile.service("sec_get").
+      if Mobile.state_bool(svc, "found", false) then
+        let value as Text be Mobile.state_text(svc, "value", "").
+        set st["secret_status"] to "Secret found (length " + to_text(Strings.length(value)) + ").".
+      else
+        set st["secret_status"] to "No secret stored yet.".
+      end
+    end
+    set st["pending"] to "".
+    Mobile.show(build_ui(st), st).
+  else if pending == "add_item" and Mobile.service_has("db_create") then
+    let err3 as Text be Mobile.service_error("db_create").
+    if err3 != "" then
+      set st["msg"] to "Could not create the items table: " + err3.
+      set st["pending"] to "".
+      Mobile.show(build_ui(st), st).
+    else
+      let insert_sql as Text be "INSERT INTO items(title) VALUES ('" + sql_escape(Mobile.state_text(st, "pending_title", "")) + "')".
+      Mobile.respond(build_ui(st), st, [Mobile.fx_sqlite_exec("db_insert", insert_sql), Mobile.fx_sqlite_query("db_list", "SELECT title FROM items ORDER BY rowid")]).
+    end
+  else if pending == "add_item" and Mobile.service_has("db_list") then
+    let err4 as Text be Mobile.service_error("db_insert").
+    if err4 != "" then
+      set st["msg"] to "Insert failed: " + err4.
+    else
+      let err5 as Text be Mobile.service_error("db_list").
+      if err5 != "" then
+        set st["msg"] to "Query failed: " + err5.
+      else
+        let svc2 as Map[Any, Any] be Mobile.service("db_list").
+        let rows as List[Any] be Mobile.state_list(svc2, "rows").
+        let items2 as List[Any] be [].
+        let j as Int be 0.
+        while j < len(rows) do
+          let row as Map[Any, Any] be Conversion.expect_map(rows[j]).
+          Collections.push(items2, {"title": Mobile.state_text(row, "title", "")}).
+          set j to j + 1.
+        end
+        set st["items"] to items2.
+        set st["msg"] to "Item added.".
+      end
+    end
+    set st["pending"] to "".
+    set st["pending_title"] to "".
+    Mobile.show(build_ui(st), st).
+  else
+    Mobile.show(build_ui(st), st).
+  end
+else
+  Mobile.show(build_ui(st), st).
+end

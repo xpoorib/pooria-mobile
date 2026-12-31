@@ -43,7 +43,10 @@ What works today, and what deliberately doesn't yet, is documented in
 - ⚠️ POORIA's desktop HTTP native uses the system `curl` binary, which
   Android apps don't have — so HTTP goes through the host bridge effect
   instead (documented, with a clear runtime error from the native path).
-- ❌ iOS: designed-for later milestone ([docs/IOS.md](docs/IOS.md)), not shipped.
+- ❌ iOS: **not supported** — feasibility investigation in
+  [docs/IOS.md](docs/IOS.md); `pooria-mobile build --ios` fails honestly
+  instead of producing an artifact. Full matrix:
+  [docs/PLATFORMS.md](docs/PLATFORMS.md).
 
 No store approval is guaranteed by this framework (Google Play, Myket, or
 any other store) — see [docs/ANDROID.md](docs/ANDROID.md).
@@ -69,7 +72,8 @@ pooria-mobile run --device                   # install + launch via adb
 ```
 
 Templates: `blank` (counter starter), `calculator`, `notes`, `weather`
-(HTTP effect), `camera` (camera/GPS/sensors/mic/notifications demo).
+(HTTP effect), `camera` (camera/GPS/sensors/mic/notifications demo),
+`vault` (Keystore secure storage, SQLite, long-press and back events).
 Runnable copies live in [`examples/`](examples/).
 
 ## How it works
@@ -87,13 +91,14 @@ Android host (Kotlin): writes event.json + state.json ─► JNI nativeRun ─�
   executed by the Kotlin host; results return in the next run's
   `services` map. Full catalog: [docs/API.md](docs/API.md).
 - The VM core is **fetched at a pinned commit**, never vendored
-  (`scripts/fetch-pooria.py`); upstream currently has no `LICENSE` file —
+  (`scripts/fetch-pooria.py`); upstream ships an MIT `LICENSE` at the pin —
   see [docs/RUNTIME.md](docs/RUNTIME.md).
 
 ## Documentation
 
 | Doc | Contents |
 |---|---|
+| [docs/PLATFORMS.md](docs/PLATFORMS.md) | Platform support matrix: device requirements, build prerequisites, unsupported features |
 | [docs/RUNTIME.md](docs/RUNTIME.md) | Inspected runtime facts + capability matrix (what's real, what's Phase 2) |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, protocol, key decisions |
 | [docs/CLI.md](docs/CLI.md) | `new/run/build/export/doctor/check/clean` reference |
@@ -101,7 +106,7 @@ Android host (Kotlin): writes event.json + state.json ─► JNI nativeRun ─�
 | [docs/API.md](docs/API.md) | `Mobile.pooria` functions + effect catalog |
 | [docs/ANDROID.md](docs/ANDROID.md) | Toolchain, signing, publishing (Play/Myket), troubleshooting |
 | [docs/RELEASE.md](docs/RELEASE.md) | Framework release process |
-| [docs/IOS.md](docs/IOS.md) | iOS future-milestone design (not implemented) |
+| [docs/IOS.md](docs/IOS.md) | iOS feasibility investigation (not implemented; no build claimed) |
 
 ## Development
 

@@ -65,6 +65,22 @@ def cmd_run(args) -> int:
 
 
 def cmd_build(args) -> int:
+    if getattr(args, "ios", False):
+        print(
+            "pooria-mobile build: iOS builds are not supported in this release. "
+            "POORIA Mobile currently builds Android (debug/release APK/AAB) only; "
+            "the same POORIA logic can be developed in the desktop simulator "
+            "(`pooria-mobile run`). See docs/IOS.md for the feasibility "
+            "investigation and docs/PLATFORMS.md for the support matrix.",
+            file=sys.stderr,
+        )
+        return 2
+    if getattr(args, "release", False) and getattr(args, "debug", False):
+        print("pooria-mobile build: --release and --debug cannot be combined", file=sys.stderr)
+        return 2
+    if getattr(args, "apk", False) and getattr(args, "aab", False):
+        print("pooria-mobile build: --apk and --aab cannot be combined", file=sys.stderr)
+        return 2
     project = _project_dir(args)
     release = bool(args.release)
     kind = "aab" if args.aab else "apk"
@@ -175,6 +191,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_build.add_argument("--debug", action="store_true", help="debug build (default)")
     p_build.add_argument("--apk", action="store_true", help="build APK (default)")
     p_build.add_argument("--aab", action="store_true", help="build Android App Bundle")
+    p_build.add_argument(
+        "--ios",
+        action="store_true",
+        help="not supported: explain why (iOS builds are a future milestone, see docs/IOS.md)",
+    )
     p_build.add_argument("--no-fetch", action="store_true", help="do not auto-fetch POORIA runtime sources")
     p_build.set_defaults(func=cmd_build)
 

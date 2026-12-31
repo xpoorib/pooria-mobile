@@ -13,6 +13,8 @@ use "../lib/Mobile".
 |---|---|
 | `Mobile.event()` | full event map (type/id/payload/services/device/screen) |
 | `Mobile.event_type()` / `Mobile.event_id()` | convenience accessors |
+| `Mobile.event_screen()` | screen the host was showing when it sent this event (`"home"` initially) |
+| `Mobile.event_long_press()` | `true` when a tap event came from a long-press |
 | `Mobile.state()` | your persisted state map (`{}` first run) |
 | `Mobile.services()` | effect results keyed by effect id |
 | `Mobile.device()` | device info from the boot event |
@@ -29,6 +31,13 @@ Mobile.respond(ui, next_state, [Mobile.fx_http(...)])     # with effects
 Every run must end with exactly one of these. The effects you return are
 executed by the host; you are re-run with `{"type": "effects_result"}` and
 the results under `Mobile.service(id)` / `Mobile.service_error(id)`.
+
+Both hosts chain at most **3 effect rounds** per user event (Android
+`PooriaRuntime.MAX_EFFECT_ROUNDS`, desktop simulator identical). If your
+program still returns effects after the 3rd round, the host renders the
+final UI and drops the remaining effects — split longer dependency chains
+(permission → action → follow-up is fine; four chained round-trips is
+not) into separate steps.
 
 ## Storage
 
@@ -55,8 +64,8 @@ provided for the common kinds. Results land in `services[id]`; failures are
 | `permission.request` | `fx_permissions(id, [perms])` | `permissions`: list of Android permission strings | `{granted, permissions:{perm:bool,…}}` | Shows the system dialog; foreground only. |
 | `secure.get` / `secure.set` | `fx_secure_get/set(id, key[, value])` | `key[, value]` | get: `{found, value}` | Android Keystore AES-GCM. Desktop sim: plaintext (insecure, marked simulated). |
 | `sqlite.query` | `fx_sqlite_query(id, sql)` | `sql` | `{rows:[{col:val,…}]}` | Database `pooria.db` in app databases dir. |
-| `sqlite.exec` | `Mobile.fx(id,"sqlite.exec",{…})` | `sql` | `{ok:true}` | For CREATE/INSERT/UPDATE. |
-| `media.play` / `media.stop` | `fx_media_play(id, src)` | `src` (file/content/http) | `{ok:true}` | `MediaPlayer`; one player at a time. Cleartext http is subject to Android network security policy. |
+| `sqlite.exec` | `fx_sqlite_exec(id, sql)` | `sql` | `{ok:true}` | For CREATE/INSERT/UPDATE. See the `vault` template. |
+| `media.play` / `media.stop` | `fx_media_play(id, src)` / `fx_media_stop(id)` | `src` (file/content/http) | `{ok:true}` | `MediaPlayer`; one player at a time. Cleartext http is subject to Android network security policy. |
 | `background.schedule` | `fx_background(id, delay_seconds)` | `delay_seconds` | `{ok:true}` | JobScheduler job → POORIA runs with `{"type":"background"}`. OS may defer; no exact-alarm guarantee. |
 
 Permission flow pattern (see `templates/camera`):

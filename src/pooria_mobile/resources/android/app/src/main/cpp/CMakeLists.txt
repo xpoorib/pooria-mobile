@@ -30,7 +30,7 @@ if(NOT EXISTS "${POORIA_SRC}/src/vm.c")
     "POORIA runtime sources not found at '${POORIA_SRC}'. "
     "Fetch them with: python3 scripts/fetch-pooria.py "
     "(or set POORIA_SRC / pass -Ppooria.src=<path>). Pinned commit: "
-    "b52ee819d0db11346a1edef8ec707cb721896152")
+    "c346c1c121d65733a61b16bea3baedefc8c06f7f")
 endif()
 
 # Device-minimal VM core: bytecode loader/verifier + VM + natives that run

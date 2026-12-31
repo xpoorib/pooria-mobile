@@ -22,6 +22,7 @@ import android.os.Looper
 import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -123,11 +124,22 @@ object Effects {
             val status = connectionLocal.responseCode
             val stream = if (status >= 400) connectionLocal.errorStream else connectionLocal.inputStream
             val text = stream?.use { input ->
-                val bytes = input.readBytes()
-                if (bytes.size > HTTP_MAX_BYTES) {
-                    return err("http.request: response exceeds ${HTTP_MAX_BYTES} bytes")
+                // Bounded read: enforce the limit *while* reading instead of
+                // buffering an arbitrarily large response first (a hostile or
+                // broken server must not be able to exhaust app memory).
+                val out = ByteArrayOutputStream()
+                val chunk = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val read = input.read(chunk)
+                    if (read < 0) break
+                    total += read
+                    if (total > HTTP_MAX_BYTES) {
+                        return err("http.request: response exceeds ${HTTP_MAX_BYTES} bytes")
+                    }
+                    out.write(chunk, 0, read)
                 }
-                bytes.toString(Charsets.UTF_8)
+                String(out.toByteArray(), Charsets.UTF_8)
             } ?: ""
             val headers = JSONObject()
             for ((name, values) in connectionLocal.headerFields) {
@@ -397,10 +409,13 @@ object Effects {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.ENCRYPT_MODE, secureKey())
             val combined = cipher.iv + cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+            // commit() (not apply()): a secret handed to secure.set must be
+            // durable before we report success, even if the process is killed
+            // right after this effect returns.
             context.getSharedPreferences("pooria_secure", Context.MODE_PRIVATE)
                 .edit()
                 .putString(key, Base64.encodeToString(combined, Base64.NO_WRAP))
-                .apply()
+                .commit()
             ok()
         } catch (e: Exception) {
             err("secure.set failed: ${e.message}")
